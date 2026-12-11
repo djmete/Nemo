@@ -130,9 +130,7 @@ jobs:
       - name: Build debug APK
         env:
           NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
-        run: |
-          set -o pipefail
-          gradle --no-daemon --stacktrace -PnemoVulkan="$NEMO_VULKAN" :app:assembleDebug :app:lintDebug 2>&1 | tee nemo-build.log
+        run: bash tools/build_android.sh
       - name: Verify offline model assets in actual APK (no GGUF)
         run: python3 tools/verify_apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Verify APK signing certificate
@@ -155,5 +153,6 @@ jobs:
           path: |
             nemo-sdk.log
             nemo-build.log
+            nemo-build-*.log
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
