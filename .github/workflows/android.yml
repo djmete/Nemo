@@ -1,0 +1,136 @@
+name: Nemo Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      experimental_vulkan:
+        description: 'Experimental Vulkan APK (not device validated)'
+        type: boolean
+        default: false
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack stable source archive when uploaded without extraction
+        id: source
+        run: |
+          if [ -f Nemo-source.zip ] && [ -f app/build.gradle ]; then
+            echo '::error::Use either Nemo-source.zip or extracted sources, not both.'; exit 1
+          fi
+          if [ ! -f app/build.gradle ]; then
+            python3 - <<'PYZIP'
+          import pathlib, zipfile, stat
+          root=pathlib.Path.cwd()
+          archive=root/'Nemo-source.zip'
+          with zipfile.ZipFile(archive) as z:
+              if z.testzip() is not None: raise SystemExit('Corrupt source archive')
+              for entry in z.infolist():
+                  p=pathlib.PurePosixPath(entry.filename)
+                  if p.is_absolute() or '..' in p.parts or chr(92) in entry.filename or stat.S_ISLNK(entry.external_attr >> 16): raise SystemExit('Unsafe archive member')
+                  if not p.parts or p.parts[0] in ('.github','.git'): continue
+                  z.extract(entry,root)
+          PYZIP
+          fi
+          test -f app/build.gradle && test -f voice/build.gradle && test -f tests/run.sh
+          version=$(sed -n "s/^[[:space:]]*versionName '\([0-9][0-9.]*\)'[[:space:]]*$/\1/p" app/build.gradle)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Invalid source version'; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building Nemo $version"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify persistent signing key before downloads
+        env:
+          NEMO_DEBUG_KEYSTORE_B64: ${{ secrets.NEMO_DEBUG_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          test -n "$NEMO_DEBUG_KEYSTORE_B64" || { echo '::error::Set repository secret NEMO_DEBUG_KEYSTORE_B64 first.'; exit 1; }
+          mkdir -p "$HOME/.android"
+          printf '%s' "$NEMO_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1 > /tmp/nemo-cert.sha256
+      - name: Host policy regression tests before model downloads
+        run: bash tests/run.sh
+      - uses: android-actions/setup-android@v3
+      - name: SDK and NDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Fetch pinned llama.cpp
+        run: git clone --depth 1 --branch b6500 https://github.com/ggml-org/llama.cpp.git app/src/main/cpp/llama.cpp
+      - name: Fetch offline voice engine and multilingual tiny model
+        run: |
+          git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git voice/src/main/cpp/whisper.cpp
+          mkdir -p app/src/main/assets/voice
+          curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/0b364b566045a405be7225ee1e415a073e04da77/ggml-tiny-q5_1.bin -o app/src/main/assets/voice/whisper.bin
+          test $(stat -c%s app/src/main/assets/voice/whisper.bin) -gt 10000000
+          echo "2827a03e495b1ed3048ef28a6a4620537db4ee51  app/src/main/assets/voice/whisper.bin" | sha1sum -c -
+      - name: Fetch Silero neural speech gate
+        run: |
+          curl --fail --location --retry 3 https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin -o app/src/main/assets/voice/silero.bin
+          test $(stat -c%s app/src/main/assets/voice/silero.bin) -eq 885098
+          echo "a372f48dcf0bd9e4330eef2802bc46e061c19634  app/src/main/assets/voice/silero.bin" | sha1sum -c -
+      - name: Fetch verified SFace identity model
+        run: |
+          mkdir -p app/src/main/assets/identity
+          curl --fail --location --retry 3 'https://huggingface.co/opencv/opencv_zoo/resolve/main/models/face_recognition_sface/face_recognition_sface_2021dec_int8.onnx' -o app/src/main/assets/identity/sface.onnx
+          echo '2b0e941e6f16cc048c20aee0c8e31f569118f65d702914540f7bfdc14048d78a  app/src/main/assets/identity/sface.onnx' | sha256sum -c -
+          curl --fail --location --retry 3 'https://huggingface.co/opencv/opencv_zoo/resolve/main/models/face_recognition_sface/LICENSE' -o app/src/main/assets/identity/LICENSE-SFace.txt
+      - name: Fetch pinned hand landmark model
+        run: |
+          mkdir -p app/src/main/assets/hand
+          curl --fail --location --retry 3 https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task -o app/src/main/assets/hand/hand_landmarker.task
+          echo 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1  app/src/main/assets/hand/hand_landmarker.task' | sha256sum -c -
+      - name: Fetch pinned experimental face PAD model
+        run: |
+          mkdir -p app/src/main/assets/identity
+          curl --fail --location --retry 3 'https://huggingface.co/litert-community/Silent-Face-Anti-Spoofing-LiteRT/resolve/a93eeab801f4b1c2568fb7fa863f4553a50c4b0d/silentface.tflite' -o app/src/main/assets/identity/silentface.tflite
+          echo '4ff758f470b757d9005b418c9978693f09b8f2a5e7b7ee848c160db21208e1b2  app/src/main/assets/identity/silentface.tflite' | sha256sum -c -
+          curl --fail --location --retry 3 'https://www.apache.org/licenses/LICENSE-2.0.txt' -o app/src/main/assets/identity/LICENSE-SilentFace.txt
+          cp THIRD-PARTY-PAD.md app/src/main/assets/identity/NOTICE-SilentFace.txt
+      - name: Fetch pinned local object detector
+        run: |
+          mkdir -p app/src/main/assets/scene
+          curl --fail --location --retry 3 'https://huggingface.co/litert-community/MediaPipe-ObjectDetector-EfficientDet-Lite0/resolve/2c3b3e2fc45b9fddf8ef8ad03a63ca874458add6/efficientdet_lite0_int8.tflite' -o app/src/main/assets/scene/efficientdet.tflite
+          echo '0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb  app/src/main/assets/scene/efficientdet.tflite' | sha256sum -c -
+          curl --fail --location --retry 3 'https://www.apache.org/licenses/LICENSE-2.0.txt' -o app/src/main/assets/scene/LICENSE-EfficientDet.txt
+          cp THIRD-PARTY-SCENE.md app/src/main/assets/scene/NOTICE-EfficientDet.txt
+      - name: Install host shader compiler (experimental only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
+        run: sudo apt-get update && sudo apt-get install -y glslc
+      - name: Build debug APK
+        env:
+          NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace -PnemoVulkan="$NEMO_VULKAN" :app:assembleDebug :app:lintDebug 2>&1 | tee nemo-build.log
+      - name: Verify offline model assets in actual APK (no GGUF)
+        run: python3 tools/verify_apk.py app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK signing certificate
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          signer="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0/apksigner"
+          "$signer" verify --print-certs "$apk" > /tmp/nemo-apk-cert.txt
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/nemo-apk-cert.txt | tr 'A-F' 'a-f')
+          test "$actual" = "$(cat /tmp/nemo-cert.sha256)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nemo-v${{ steps.source.outputs.version }}-arm64-${{ (github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan) && 'vulkan-experimental' || 'cpu' }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nemo-build-diagnostics
+          path: |
+            nemo-build.log
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
