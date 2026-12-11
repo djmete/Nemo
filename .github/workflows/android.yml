@@ -54,7 +54,9 @@ jobs:
           mkdir -p "$HOME/.android"
           printf '%s' "$NEMO_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-          keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1 > /tmp/nemo-cert.sha256
+          keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -file /tmp/nemo-cert.der
+          sha256sum /tmp/nemo-cert.der | cut -d' ' -f1 > /tmp/nemo-cert.sha256
+          echo "NEMO_SIGNING_KEYSTORE=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
       - name: Host policy regression tests before model downloads
         run: bash tests/run.sh
       - name: SDK and NDK (use runner SDK, no deprecated tools package)
@@ -143,8 +145,7 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           signer="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0/apksigner"
           "$signer" verify --print-certs "$apk" > /tmp/nemo-apk-cert.txt
-          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/nemo-apk-cert.txt | tr 'A-F' 'a-f')
-          test "$actual" = "$(cat /tmp/nemo-cert.sha256)"
+          python3 tools/check_signing.py /tmp/nemo-cert.sha256 /tmp/nemo-apk-cert.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Nemo-v${{ steps.source.outputs.version }}-arm64-${{ (github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan) && 'vulkan-experimental' || 'cpu' }}
