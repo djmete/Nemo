@@ -127,6 +127,11 @@ jobs:
       - name: Install host shader compiler (experimental only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
         run: sudo apt-get update && sudo apt-get install -y glslc
+      - name: Android Java compile gate
+        env:
+          NEMO_BUILD_PHASE: java
+          NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
+        run: bash tools/build_android.sh
       - name: Build debug APK
         env:
           NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
@@ -151,6 +156,7 @@ jobs:
         with:
           name: Nemo-build-diagnostics
           path: |
+            nemo-java*.log
             nemo-sdk.log
             nemo-build.log
             nemo-build-*.log
