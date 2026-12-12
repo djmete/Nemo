@@ -1,44 +1,44 @@
 {
   "format": 2,
-  "version": "0.11.0",
-  "size": 106463706,
-  "sha256": "02c4fedf8b71c898ed394bd6f2d0a55253c3324e57698be9ad974264c598581b",
+  "version": "0.11.4",
+  "size": 109087272,
+  "sha256": "ccee76999b1de78fff6cea751d291b32b857771d1fb55446f707e9af76dafbcd",
   "parts": [
     {
       "name": "Nemo-source.part001.zip",
       "size": 20000116,
-      "sha256": "ec88b6261e5ba0b8387874eecd0b21a9c140ac183ab10dbd2e93daa023ceb102",
+      "sha256": "bd116633433d21e30d337dea8d4a7da8a25f5d835f48e5a05451b6d2c06c33ac",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part002.zip",
       "size": 20000116,
-      "sha256": "49808e263689c4cb270b66ecf740e9a55d33276cc48ff08c1b3f18efdb30c891",
+      "sha256": "c4cfe84118d919b4afa25eaff7de608b506e538b13f53ee39704ddd0906cf69b",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part003.zip",
       "size": 20000116,
-      "sha256": "3f56b72122e248677ee04721315d400efdb8d14bbf210aa7275ebf16c6b2cd04",
+      "sha256": "5e5a69a3756b1525df4ed1decc4a258e47b9021f12b96ad2cec6023aa5d68172",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part004.zip",
       "size": 20000116,
-      "sha256": "912565cbca26a8e6ce4033c145185fc42e5c0df0f3132a1f6fa963e4513315e0",
+      "sha256": "c6d1022f7ca52b0c0a69ab655b052a7dc283a4b80a1e2a81921e6a09534498db",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part005.zip",
       "size": 20000116,
-      "sha256": "fb1afa766a0a29abcaea6e1df55bb5dfda736cd20dc39dd57fb043f43d1898d5",
+      "sha256": "8e331265564141dafce566a8c5f5812ef5ba3a7960cb082b02baeef6b612338e",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part006.zip",
-      "size": 6463822,
-      "sha256": "910e972ec7a422f028f20589c0181c28824c991e8c499e2f397759138437598c",
-      "payload_size": 6463706
+      "size": 9087388,
+      "sha256": "be218df6c81bf0412ed746896ec597f49d0aeb91307d91c4eabdf5cfa2eafc8e",
+      "payload_size": 9087272
     }
   ]
 }
