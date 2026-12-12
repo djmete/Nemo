@@ -10,6 +10,9 @@ on:
     branches: [main, master]
 permissions:
   contents: read
+concurrency:
+  group: nemo-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -182,6 +185,8 @@ jobs:
             curl --fail --location --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.9/sherpa-onnx-static-link-onnxruntime-1.12.9.aar -o app/libs/sherpa-onnx.aar
           fi
           echo '39b80b301db4338ad5aa10123f3649f3f2023d4b79252397601b7a1e90bb940c  app/libs/sherpa-onnx.aar' | sha256sum -c -
+          mv app/libs/sherpa-onnx.aar /tmp/nemo-sherpa-upstream.aar
+          python3 tools/prepare_sherpa_arm64.py /tmp/nemo-sherpa-upstream.aar app/libs/sherpa-onnx.aar
           if [ -f vits-piper-tr_TR-dfki-medium.tar.bz2 ]; then
             cp vits-piper-tr_TR-dfki-medium.tar.bz2 /tmp/nemo-tr.tar.bz2
           else
@@ -264,6 +269,11 @@ jobs:
           NEMO_BUILD_PHASE: java
           NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
         run: bash tools/build_android.sh
+      - name: Native merge gate (ARM64)
+        env:
+          NEMO_BUILD_PHASE: native
+          NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
+        run: bash tools/build_android.sh
       - name: Build debug APK
         env:
           NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
@@ -272,6 +282,7 @@ jobs:
         run: |
           python3 tools/verify_apk.py app/build/outputs/apk/debug/app-debug.apk
           python3 tools/verify_sherpa_apk.py app/build/outputs/apk/debug/app-debug.apk app/src/main/assets/sherpa
+          python3 tools/verify_native104.py app/build/outputs/apk/debug/app-debug.apk
       - name: Verify actual APK package and release version
         run: |
           aapt="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/aapt"
@@ -300,6 +311,7 @@ jobs:
             nemo-host-tests.log
             tests/fixtures/viseme910/summary.json
             nemo-java*.log
+            nemo-native*.log
             nemo-sdk.log
             nemo-build.log
             nemo-apk-badging.log
