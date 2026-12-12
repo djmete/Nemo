@@ -1,44 +1,44 @@
 {
   "format": 2,
-  "version": "0.10.3",
-  "size": 102089021,
-  "sha256": "78eb1f4ce20d7f596eb3bafb9dad08a9c431f42e17fa1a3646b83956b0efcf91",
+  "version": "0.10.5",
+  "size": 103301199,
+  "sha256": "d33963dcad99c20a1b9bf059bce8be1fdb9b0b87eab65364762c7aca3d946349",
   "parts": [
     {
       "name": "Nemo-source.part001.zip",
       "size": 20000116,
-      "sha256": "4b39aecdfc3f1b3c2a1cc5627073a6833101f3e946a4d07bd386983ecea205fa",
+      "sha256": "83bdbf856b75e8cb0f807c6da23ee33f9d08b81de2b127492077f02084fe28a2",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part002.zip",
       "size": 20000116,
-      "sha256": "81778743f2873169ec6e47d84d2096f89e9e26c5b3a154af10918faf469a2256",
+      "sha256": "5452ad05788b52c8bae982a9ed14f528557ba195ca3faf41d8bc112a58cc2420",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part003.zip",
       "size": 20000116,
-      "sha256": "e3fbe9437173db0a484e1f3d7b3f1d4e59641bda089b7fb53d72a86fb1f18bd0",
+      "sha256": "959cdb4109df972c7bf26acff9ac0b8fb4903e327e35f1a928d4d2b0a8343523",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part004.zip",
       "size": 20000116,
-      "sha256": "8514ed63a31181d8d0442fc678ae313f650104c66a9835979cbf1226e40d0767",
+      "sha256": "2c1a68f224c1402fb0cae263d44f62c03516df125181dc2cea29e343b26f979e",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part005.zip",
       "size": 20000116,
-      "sha256": "848d7abf6d84b3f1a0a5b618dbe8b2047e8fedcdaf75921d3effe9a61a93fef3",
+      "sha256": "f1d944821821aec2e3ebb40c012f14e0814546c67ee704ce031dbbebd72d0c03",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part006.zip",
-      "size": 2089137,
-      "sha256": "4a677c5e30fb2bd29c033cb346114d99962df436f0d92bc54736e81961984f23",
-      "payload_size": 2089021
+      "size": 3301315,
+      "sha256": "71e0ead3a5d7fa090f187abb7d6ab89668129d5991f0ddb780d166e94142e9ca",
+      "payload_size": 3301199
     }
   ]
 }
