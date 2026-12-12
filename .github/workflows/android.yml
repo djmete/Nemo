@@ -148,12 +148,12 @@ jobs:
           "$manager" --version
           (set +o pipefail; yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null)
           for attempt in 1 2 3; do
-            if "$manager" --sdk_root="$sdk" 'platforms;android-37' 'build-tools;37.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'; then break; fi
+            if "$manager" --sdk_root="$sdk" 'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'; then break; fi
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep 10
           done
-          test -s "$sdk/platforms/android-37/android.jar"
-          test -x "$sdk/build-tools/37.0.0/apksigner"
+          test -s "$sdk/platforms/android-37.0/android.jar"
+          test -x "$sdk/build-tools/36.0.0/apksigner"
           test -s "$sdk/ndk/27.2.12479018/source.properties"
           test -x "$sdk/cmake/3.22.1/bin/cmake"
       - uses: gradle/actions/setup-gradle@v4
@@ -272,7 +272,7 @@ jobs:
           python3 tools/verify_sherpa_apk.py app/build/outputs/apk/debug/app-debug.apk app/src/main/assets/sherpa
       - name: Verify actual APK package and release version
         run: |
-          aapt="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0/aapt"
+          aapt="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/aapt"
           "$aapt" dump badging app/build/outputs/apk/debug/app-debug.apk > nemo-apk-badging.log
           python3 tools/check_apk_identity.py nemo-apk-badging.log app/build.gradle
           "$aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > nemo-apk-permissions.log
@@ -281,7 +281,7 @@ jobs:
       - name: Verify APK signing certificate
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
-          signer="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0/apksigner"
+          signer="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.0.0/apksigner"
           "$signer" verify --print-certs "$apk" > /tmp/nemo-apk-cert.txt
           python3 tools/check_signing.py /tmp/nemo-cert.sha256 /tmp/nemo-apk-cert.txt
       - uses: actions/upload-artifact@v4
