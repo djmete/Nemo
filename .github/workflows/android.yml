@@ -90,6 +90,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Normalize v0.10.0 historical test archive names
+        if: steps.source.outputs.version == '0.10.0'
+        run: |
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          old = 'SelfDiagnostics.VERSION.replace("0.9.","9")'
+          new = 'SelfDiagnostics.VERSION.substring(2).replace(".","")'
+          for name in ('Continuity095Test.java', 'Reliability096Test.java'):
+              p = Path('tests') / name
+              s = p.read_text()
+              if s.count(old) == 1:
+                  p.write_text(s.replace(old, new))
+              elif s.count(new) != 1:
+                  raise SystemExit('Unexpected historical test: ' + name)
+              print('Version-compatible diagnostic archive assertion:', name)
+          PYTEST
       - name: Verify Java runtime can read shipped avatar AARs
         run: python3 tools/check_jdk_aar.py
       - name: Verify persistent signing key before downloads
