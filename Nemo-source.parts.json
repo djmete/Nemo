@@ -1,44 +1,44 @@
 {
   "format": 2,
-  "version": "0.10.1",
-  "size": 100897918,
-  "sha256": "0c58c667466fb48ae1b0a43db0351123a248d074d02f68761353e24b39fe52b3",
+  "version": "0.10.2",
+  "size": 101522105,
+  "sha256": "29d9be8c03b02183f985763061ec6379f302fa2a80e03c2d4265a9c41c5146c7",
   "parts": [
     {
       "name": "Nemo-source.part001.zip",
       "size": 20000116,
-      "sha256": "081e2a8fb31b0a69955cbb531dc14e45a9781de3607f7bd97f2200be4f6ad6bc",
+      "sha256": "3d9ef901289830b623df286f62c9152613a99db9d165dc8463d596de1ca170df",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part002.zip",
       "size": 20000116,
-      "sha256": "5812e1bdb2c195e68dc6b67067bb086ae379ed52ecf7bc7e65e066a88ed0d082",
+      "sha256": "caf766848839c2c729c8beea4aac0cfaff093b287d1c27c72d002370386a818a",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part003.zip",
       "size": 20000116,
-      "sha256": "dbe8dda23f01d62ac14859248bb37c4575270458be213e41cb17bc8691a02444",
+      "sha256": "20fcfea6443e70ec07d140d35ef33236e3bed9c1b8bb3b915e516a4874945398",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part004.zip",
       "size": 20000116,
-      "sha256": "45e853ec8a3a1bd0d5fc63690e0595d8ce69a2445fde97626dd3de2186890cc4",
+      "sha256": "f3b04843e27f600646a60d4511976a4fe605dd01433397c6c26871a45d364dc2",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part005.zip",
       "size": 20000116,
-      "sha256": "1c8712fed3eb312de0c4eceb2afaf7d202efee387d459b61ac148503027bbc79",
+      "sha256": "c09fd874ae5951d65df99dc436bf4957d7a2d23ec2aca23a822a6f9a0906957d",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part006.zip",
-      "size": 898034,
-      "sha256": "cc3cf3c78c6642663c93b913a978ddae96b364e6113b7227ed88411821f320a4",
-      "payload_size": 897918
+      "size": 1522221,
+      "sha256": "0c605e1d25379f0e31d254b60911f4118e76fb24a7ffbb3200f0f8e95750be5c",
+      "payload_size": 1522105
     }
   ]
 }
