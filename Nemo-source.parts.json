@@ -1,38 +1,44 @@
 {
   "format": 2,
-  "version": "0.9.7",
-  "size": 98459637,
-  "sha256": "c7c1e96c41272e45ab7f0464bf41cc2dc7a6527b7c9716a28c2940a3e9bcef02",
+  "version": "0.10.0",
+  "size": 100274542,
+  "sha256": "6ed93c4e81ff12c5d50e1c8438690904be13e800a0e92bb8eec18007075d54a9",
   "parts": [
     {
       "name": "Nemo-source.part001.zip",
       "size": 20000116,
-      "sha256": "91854f8305c66a6ae56e99027aee2d32418bf513dd2ba435745ecf690478381b",
+      "sha256": "86fcdd458024e4f59ab08d3087b22da79af3988dfa242d55577fc9b03dbd56fd",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part002.zip",
       "size": 20000116,
-      "sha256": "53b31da9c9c1476103dabbd36a4f40020430ccef26301a22467d10a199f53ee5",
+      "sha256": "873003b6329d75304026e0c83a6ae42f2320d9edabf516a0c3ef5d7083782b1d",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part003.zip",
       "size": 20000116,
-      "sha256": "f567f69026055f5ba78b1ee4127bfb99c97275606e14053e2076d1606ce88432",
+      "sha256": "beb3f54acf1e7368926d7002a6faa1f3a63ea125dd0ca5acc836120aa251d4b5",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part004.zip",
       "size": 20000116,
-      "sha256": "e5a1d51a623172fcacd7ee6ddabdf3365e934a13e17df8fa0fa1a21ea57d0b4e",
+      "sha256": "60c883757529e9a1afbdc59e7ec2b5839386c0ae1119a41f280a6de21bdc2e7a",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part005.zip",
-      "size": 18459753,
-      "sha256": "c73789f1feeecd02102510395e1884e9c102f9e85273c0ee967ea40453c98ceb",
-      "payload_size": 18459637
+      "size": 20000116,
+      "sha256": "88d2e11507b243a189737b4f2b98250a59fe475e9221b0dad7dff5061fb29b22",
+      "payload_size": 20000000
+    },
+    {
+      "name": "Nemo-source.part006.zip",
+      "size": 274658,
+      "sha256": "6ae4d684ff915c415f588c76e7eccac7e2f3d95fc15112290d6a2a6ed76d17f3",
+      "payload_size": 274542
     }
   ]
 }
