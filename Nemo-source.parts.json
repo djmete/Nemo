@@ -1,44 +1,44 @@
 {
   "format": 2,
-  "version": "0.10.5",
-  "size": 103301199,
-  "sha256": "d33963dcad99c20a1b9bf059bce8be1fdb9b0b87eab65364762c7aca3d946349",
+  "version": "0.11.0",
+  "size": 106463706,
+  "sha256": "02c4fedf8b71c898ed394bd6f2d0a55253c3324e57698be9ad974264c598581b",
   "parts": [
     {
       "name": "Nemo-source.part001.zip",
       "size": 20000116,
-      "sha256": "83bdbf856b75e8cb0f807c6da23ee33f9d08b81de2b127492077f02084fe28a2",
+      "sha256": "ec88b6261e5ba0b8387874eecd0b21a9c140ac183ab10dbd2e93daa023ceb102",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part002.zip",
       "size": 20000116,
-      "sha256": "5452ad05788b52c8bae982a9ed14f528557ba195ca3faf41d8bc112a58cc2420",
+      "sha256": "49808e263689c4cb270b66ecf740e9a55d33276cc48ff08c1b3f18efdb30c891",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part003.zip",
       "size": 20000116,
-      "sha256": "959cdb4109df972c7bf26acff9ac0b8fb4903e327e35f1a928d4d2b0a8343523",
+      "sha256": "3f56b72122e248677ee04721315d400efdb8d14bbf210aa7275ebf16c6b2cd04",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part004.zip",
       "size": 20000116,
-      "sha256": "2c1a68f224c1402fb0cae263d44f62c03516df125181dc2cea29e343b26f979e",
+      "sha256": "912565cbca26a8e6ce4033c145185fc42e5c0df0f3132a1f6fa963e4513315e0",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part005.zip",
       "size": 20000116,
-      "sha256": "f1d944821821aec2e3ebb40c012f14e0814546c67ee704ce031dbbebd72d0c03",
+      "sha256": "fb1afa766a0a29abcaea6e1df55bb5dfda736cd20dc39dd57fb043f43d1898d5",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part006.zip",
-      "size": 3301315,
-      "sha256": "71e0ead3a5d7fa090f187abb7d6ab89668129d5991f0ddb780d166e94142e9ca",
-      "payload_size": 3301199
+      "size": 6463822,
+      "sha256": "910e972ec7a422f028f20589c0181c28824c991e8c499e2f397759138437598c",
+      "payload_size": 6463706
     }
   ]
 }
