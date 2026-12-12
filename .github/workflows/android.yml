@@ -159,6 +159,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
+      - name: Compile avatar against actual Android SDK and Filament
+        run: python3 tools/audit_rig870.py --android-jar "$ANDROID_HOME/platforms/android-37.0/android.jar"
       - name: Fetch pinned llama.cpp
         run: git clone --depth 1 --branch b6500 https://github.com/ggml-org/llama.cpp.git app/src/main/cpp/llama.cpp
       - name: Fetch offline voice engine and multilingual tiny model
