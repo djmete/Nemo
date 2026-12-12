@@ -19,23 +19,68 @@ jobs:
       - name: Unpack stable source archive when uploaded without extraction
         id: source
         run: |
-          if [ -f Nemo-source.zip ] && [ -f app/build.gradle ]; then
-            echo '::error::Use either Nemo-source.zip or extracted sources, not both.'; exit 1
-          fi
-          if [ ! -f app/build.gradle ]; then
-            python3 - <<'PYZIP'
-          import pathlib, zipfile, stat
+          set -euo pipefail
+          python3 - <<'PYZIP'
+          import hashlib, json, pathlib, re, stat, tempfile, zipfile
           root=pathlib.Path.cwd()
-          archive=root/'Nemo-source.zip'
-          with zipfile.ZipFile(archive) as z:
-              if z.testzip() is not None: raise SystemExit('Corrupt source archive')
-              for entry in z.infolist():
-                  p=pathlib.PurePosixPath(entry.filename)
-                  if p.is_absolute() or '..' in p.parts or chr(92) in entry.filename or stat.S_ISLNK(entry.external_attr >> 16): raise SystemExit('Unsafe archive member')
-                  if not p.parts or p.parts[0] in ('.github','.git'): continue
-                  z.extract(entry,root)
+          manifest=root/'Nemo-source.parts.json'
+          legacy=root/'Nemo-source.zip'
+          chunks=list(root.glob('Nemo-source.part*'))
+          # An incomplete upload must never silently build yesterday's ZIP.
+          if not manifest.is_file() and chunks:
+              raise SystemExit('Missing Nemo-source.parts.json: upload all parts and manifest together')
+          if (manifest.is_file() or legacy.is_file()) and (root/'app/build.gradle').is_file():
+              raise SystemExit('Use archive parts or extracted source, not both')
+          def digest(file):
+              h=hashlib.sha256()
+              with file.open('rb') as src:
+                  for block in iter(lambda:src.read(1024*1024),b''): h.update(block)
+              return h.hexdigest()
+          with tempfile.TemporaryDirectory() as tmp:
+              archive=legacy
+              expected=None
+              if manifest.is_file():
+                  if manifest.stat().st_size>65536: raise SystemExit('Manifest too large')
+                  m=json.loads(manifest.read_text(encoding='utf-8'))
+                  expected=m['version']
+                  if m['format'] not in (1,2) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',expected): raise SystemExit('Invalid manifest')
+                  parts=m['parts']
+                  if not isinstance(parts,list) or not 1<=len(parts)<=64: raise SystemExit('Invalid part count')
+                  archive=pathlib.Path(tmp)/'Nemo-source.zip'
+                  with archive.open('wb') as dst:
+                      for i,part in enumerate(parts,1):
+                          name=f'Nemo-source.part{i:03d}'+('.zip' if m['format']==2 else '')
+                          if part['name']!=name or not 0<part['size']<=24000000: raise SystemExit('Invalid part descriptor: '+name)
+                          path=root/name
+                          if not path.is_file() or path.is_symlink() or path.stat().st_size!=part['size'] or digest(path)!=part['sha256']: raise SystemExit('Missing or corrupt part: '+name)
+                          if m['format']==2:
+                              with zipfile.ZipFile(path) as wrapper:
+                                  entries=wrapper.infolist()
+                                  if len(entries)!=1 or entries[0].filename!='chunk.bin' or entries[0].file_size!=part['payload_size'] or not 0<entries[0].file_size<=23000000 or stat.S_ISLNK(entries[0].external_attr >> 16): raise SystemExit('Invalid ZIP part: '+name)
+                                  with wrapper.open(entries[0]) as src:
+                                      for block in iter(lambda:src.read(1024*1024),b''): dst.write(block)
+                          else:
+                              with path.open('rb') as src:
+                                  for block in iter(lambda:src.read(1024*1024),b''): dst.write(block)
+                  if archive.stat().st_size!=m['size'] or digest(archive)!=m['sha256']: raise SystemExit('Reassembled archive SHA-256 mismatch')
+                  print('Verified all source parts:',len(parts), 'SHA-256:',m['sha256'])
+                  if legacy.is_file(): print('Ignoring legacy Nemo-source.zip; manifest is authoritative')
+              if not (root/'app/build.gradle').is_file():
+                  with zipfile.ZipFile(archive) as z:
+                      if z.testzip() is not None: raise SystemExit('Corrupt source archive')
+                      seen=set()
+                      for entry in z.infolist():
+                          p=pathlib.PurePosixPath(entry.filename)
+                          if p.is_absolute() or '..' in p.parts or chr(92) in entry.filename or stat.S_ISLNK(entry.external_attr >> 16) or p in seen: raise SystemExit('Unsafe archive member')
+                          seen.add(p)
+                      if expected is not None:
+                          gradle=z.read('app/build.gradle').decode('utf-8')
+                          if not re.search(r"^\s*versionName '"+re.escape(expected)+r"'\s*$",gradle,re.M): raise SystemExit('Manifest/source version mismatch')
+                      for entry in z.infolist():
+                          p=pathlib.PurePosixPath(entry.filename)
+                          if not p.parts or p.parts[0] in ('.github','.git'): continue
+                          z.extract(entry,root)
           PYZIP
-          fi
           test -f app/build.gradle && test -f voice/build.gradle && test -f tests/run.sh
           version=$(sed -n "s/^[[:space:]]*versionName '\([0-9][0-9.]*\)'[[:space:]]*$/\1/p" app/build.gradle)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Invalid source version'; exit 1; }
@@ -57,8 +102,17 @@ jobs:
           keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -file /tmp/nemo-cert.der
           sha256sum /tmp/nemo-cert.der | cut -d' ' -f1 > /tmp/nemo-cert.sha256
           echo "NEMO_SIGNING_KEYSTORE=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+      - name: Prepare optional licensed 3D avatar assets
+        run: |
+          python3 -m venv /tmp/nemo-avatar-env
+          /tmp/nemo-avatar-env/bin/pip install --disable-pip-version-check Pillow==12.0.0
+          /tmp/nemo-avatar-env/bin/python tools/prepare_avatar.py --stage .
+          /tmp/nemo-avatar-env/bin/python tests/test_avatar_prepare.py
+          /tmp/nemo-avatar-env/bin/python tests/test_real_avatar_assets.py
       - name: Host policy regression tests before model downloads
-        run: bash tests/run.sh
+        run: |
+          set -o pipefail
+          bash tests/run.sh 2>&1 | tee nemo-host-tests.log
       - name: SDK and NDK (use runner SDK, no deprecated tools package)
         shell: bash
         run: |
@@ -76,17 +130,17 @@ jobs:
           "$manager" --version
           (set +o pipefail; yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null)
           for attempt in 1 2 3; do
-            if "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'; then break; fi
+            if "$manager" --sdk_root="$sdk" 'platforms;android-37' 'build-tools;37.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'; then break; fi
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep 10
           done
-          test -s "$sdk/platforms/android-35/android.jar"
-          test -x "$sdk/build-tools/35.0.0/apksigner"
+          test -s "$sdk/platforms/android-37/android.jar"
+          test -x "$sdk/build-tools/37.0.0/apksigner"
           test -s "$sdk/ndk/27.2.12479018/source.properties"
           test -x "$sdk/cmake/3.22.1/bin/cmake"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.5.0'
       - name: Fetch pinned llama.cpp
         run: git clone --depth 1 --branch b6500 https://github.com/ggml-org/llama.cpp.git app/src/main/cpp/llama.cpp
       - name: Fetch offline voice engine and multilingual tiny model
@@ -96,6 +150,54 @@ jobs:
           curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/0b364b566045a405be7225ee1e415a073e04da77/ggml-tiny-q5_1.bin -o app/src/main/assets/voice/whisper.bin
           test $(stat -c%s app/src/main/assets/voice/whisper.bin) -gt 10000000
           echo "2827a03e495b1ed3048ef28a6a4620537db4ee51  app/src/main/assets/voice/whisper.bin" | sha1sum -c -
+      - name: Fetch bundled Sherpa-ONNX AZ TR EN personal-test voices
+        run: |
+          set -euo pipefail
+          mkdir -p app/libs app/src/main/assets/sherpa/tr
+          if [ -f vendor/sherpa/sherpa-onnx.aar ]; then
+            cp vendor/sherpa/sherpa-onnx.aar app/libs/sherpa-onnx.aar
+          elif [ -f sherpa-onnx-static-link-onnxruntime-1.12.9.aar ]; then
+            cp sherpa-onnx-static-link-onnxruntime-1.12.9.aar app/libs/sherpa-onnx.aar
+          else
+            curl --fail --location --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.9/sherpa-onnx-static-link-onnxruntime-1.12.9.aar -o app/libs/sherpa-onnx.aar
+          fi
+          echo '39b80b301db4338ad5aa10123f3649f3f2023d4b79252397601b7a1e90bb940c  app/libs/sherpa-onnx.aar' | sha256sum -c -
+          if [ -f vits-piper-tr_TR-dfki-medium.tar.bz2 ]; then
+            cp vits-piper-tr_TR-dfki-medium.tar.bz2 /tmp/nemo-tr.tar.bz2
+          else
+            curl --fail --location --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-tr_TR-dfki-medium.tar.bz2 -o /tmp/nemo-tr.tar.bz2
+          fi
+          echo 'b63babaefcdd63202c7079aba25b72a2013825ad5895e2aeff03d1ae5a5b3bbf  /tmp/nemo-tr.tar.bz2' | sha256sum -c -
+          python3 tools/unpack_sherpa.py /tmp/nemo-tr.tar.bz2 app/src/main/assets/sherpa/tr
+          cp app/src/main/assets/sherpa/tr/MODEL_CARD app/src/main/assets/sherpa/tr/MODEL_CARD.txt
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.12.9/LICENSE -o app/src/main/assets/sherpa/LICENSE-sherpa.txt
+          mkdir -p app/src/main/assets/sherpa/az
+          az_base=https://huggingface.co/willwade/mms-tts-multilingual-models-onnx/resolve/b9bdb4c7da4f3a58d3b33b4a80e8805a42e42c7c/azj-script_latin
+          if [ -f vendor/az/model.onnx ]; then
+            cp vendor/az/model.onnx app/src/main/assets/sherpa/az/model.onnx
+          else
+            curl --fail --location --retry 3 "$az_base/model.onnx" -o app/src/main/assets/sherpa/az/model.onnx
+          fi
+          echo '5c52b589c554cdf346455a5cc240d3f826755a143499218e76f27fc338bc992a  app/src/main/assets/sherpa/az/model.onnx' | sha256sum -c -
+          if [ -f azj-script_latin_tokens.txt ]; then
+            cp azj-script_latin_tokens.txt app/src/main/assets/sherpa/az/tokens.txt
+          elif [ -f vendor/az/tokens.txt ]; then
+            cp vendor/az/tokens.txt app/src/main/assets/sherpa/az/tokens.txt
+          else
+            curl --fail --location --retry 3 "$az_base/tokens.txt" -o app/src/main/assets/sherpa/az/tokens.txt
+          fi
+          echo '829cdeea5fa08ced7c900a2a075281e8bbeda48a2dbeacda2918ba3c43d28c5b  app/src/main/assets/sherpa/az/tokens.txt' | sha256sum -c -
+          test "$(wc -c < app/src/main/assets/sherpa/az/tokens.txt)" -eq 361
+          cp tools/az-voice-attribution.txt app/src/main/assets/sherpa/az/MODEL_CARD.txt
+          mkdir -p app/src/main/assets/sherpa/en
+          curl --fail --location --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2 -o /tmp/nemo-en.tar.bz2
+          python3 tools/unpack_sherpa.py /tmp/nemo-en.tar.bz2 app/src/main/assets/sherpa/en vits-piper-en_US-lessac-medium
+          curl --fail --location --retry 3 https://huggingface.co/rhasspy/piper-voices/resolve/b145f2ac26522d6a2ccde0164b7b0e48b1e3199c/en/en_US/lessac/medium/MODEL_CARD -o app/src/main/assets/sherpa/en/MODEL_CARD.txt
+          python3 tools/prepare_joe.py app/src/main/assets/sherpa/joe
+          cp -a app/src/main/assets/sherpa/en/espeak-ng-data app/src/main/assets/sherpa/joe/
+          python3 tools/voice_integrity.py app/src/main/assets/sherpa
+          unzip -p app/libs/sherpa-onnx.aar classes.jar > /tmp/nemo-sherpa.jar
+          python3 tools/check_sherpa_api.py /tmp/nemo-sherpa.jar
       - name: Fetch Silero neural speech gate
         run: |
           curl --fail --location --retry 3 https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin -o app/src/main/assets/voice/silero.bin
@@ -126,6 +228,14 @@ jobs:
           echo '0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb  app/src/main/assets/scene/efficientdet.tflite' | sha256sum -c -
           curl --fail --location --retry 3 'https://www.apache.org/licenses/LICENSE-2.0.txt' -o app/src/main/assets/scene/LICENSE-EfficientDet.txt
           cp THIRD-PARTY-SCENE.md app/src/main/assets/scene/NOTICE-EfficientDet.txt
+      - name: Verify bundled local YAMNet acoustic model
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/audio
+          echo '4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf  app/src/main/assets/audio/yamnet.tflite' | sha256sum -c -
+          echo '8e1267a120c1932b7273c0d0e0c5529edbb9a35512b437b1c8982baa59047051  app/src/main/assets/audio/yamnet_label_list.txt' | sha256sum -c -
+          test -s app/src/main/assets/audio/LICENSE-YAMNet.txt
+          cp THIRD-PARTY-AUDIO.md app/src/main/assets/audio/NOTICE-YAMNet.txt
       - name: Install host shader compiler (experimental only)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
         run: sudo apt-get update && sudo apt-get install -y glslc
@@ -139,11 +249,21 @@ jobs:
           NEMO_VULKAN: ${{ github.event_name == 'workflow_dispatch' && inputs.experimental_vulkan }}
         run: bash tools/build_android.sh
       - name: Verify offline model assets in actual APK (no GGUF)
-        run: python3 tools/verify_apk.py app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          python3 tools/verify_apk.py app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/verify_sherpa_apk.py app/build/outputs/apk/debug/app-debug.apk app/src/main/assets/sherpa
+      - name: Verify actual APK package and release version
+        run: |
+          aapt="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0/aapt"
+          "$aapt" dump badging app/build/outputs/apk/debug/app-debug.apk > nemo-apk-badging.log
+          python3 tools/check_apk_identity.py nemo-apk-badging.log app/build.gradle
+          "$aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > nemo-apk-permissions.log
+          python3 tools/check_apk_permissions.py nemo-apk-permissions.log
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > nemo-apk-sha256.log
       - name: Verify APK signing certificate
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
-          signer="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0/apksigner"
+          signer="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0/apksigner"
           "$signer" verify --print-certs "$apk" > /tmp/nemo-apk-cert.txt
           python3 tools/check_signing.py /tmp/nemo-cert.sha256 /tmp/nemo-apk-cert.txt
       - uses: actions/upload-artifact@v4
@@ -157,9 +277,14 @@ jobs:
         with:
           name: Nemo-build-diagnostics
           path: |
+            nemo-host-tests.log
+            tests/fixtures/viseme910/summary.json
             nemo-java*.log
             nemo-sdk.log
             nemo-build.log
+            nemo-apk-badging.log
+            nemo-apk-permissions.log
+            nemo-apk-sha256.log
             nemo-build-*.log
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
