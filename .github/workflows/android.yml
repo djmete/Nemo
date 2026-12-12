@@ -89,7 +89,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+      - name: Verify Java runtime can read shipped avatar AARs
+        run: python3 tools/check_jdk_aar.py
       - name: Verify persistent signing key before downloads
         env:
           NEMO_DEBUG_KEYSTORE_B64: ${{ secrets.NEMO_DEBUG_KEYSTORE_B64 }}
