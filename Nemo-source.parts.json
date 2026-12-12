@@ -1,44 +1,44 @@
 {
   "format": 2,
-  "version": "0.10.0",
-  "size": 100274542,
-  "sha256": "6ed93c4e81ff12c5d50e1c8438690904be13e800a0e92bb8eec18007075d54a9",
+  "version": "0.10.1",
+  "size": 100897918,
+  "sha256": "0c58c667466fb48ae1b0a43db0351123a248d074d02f68761353e24b39fe52b3",
   "parts": [
     {
       "name": "Nemo-source.part001.zip",
       "size": 20000116,
-      "sha256": "86fcdd458024e4f59ab08d3087b22da79af3988dfa242d55577fc9b03dbd56fd",
+      "sha256": "081e2a8fb31b0a69955cbb531dc14e45a9781de3607f7bd97f2200be4f6ad6bc",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part002.zip",
       "size": 20000116,
-      "sha256": "873003b6329d75304026e0c83a6ae42f2320d9edabf516a0c3ef5d7083782b1d",
+      "sha256": "5812e1bdb2c195e68dc6b67067bb086ae379ed52ecf7bc7e65e066a88ed0d082",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part003.zip",
       "size": 20000116,
-      "sha256": "beb3f54acf1e7368926d7002a6faa1f3a63ea125dd0ca5acc836120aa251d4b5",
+      "sha256": "dbe8dda23f01d62ac14859248bb37c4575270458be213e41cb17bc8691a02444",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part004.zip",
       "size": 20000116,
-      "sha256": "60c883757529e9a1afbdc59e7ec2b5839386c0ae1119a41f280a6de21bdc2e7a",
+      "sha256": "45e853ec8a3a1bd0d5fc63690e0595d8ce69a2445fde97626dd3de2186890cc4",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part005.zip",
       "size": 20000116,
-      "sha256": "88d2e11507b243a189737b4f2b98250a59fe475e9221b0dad7dff5061fb29b22",
+      "sha256": "1c8712fed3eb312de0c4eceb2afaf7d202efee387d459b61ac148503027bbc79",
       "payload_size": 20000000
     },
     {
       "name": "Nemo-source.part006.zip",
-      "size": 274658,
-      "sha256": "6ae4d684ff915c415f588c76e7eccac7e2f3d95fc15112290d6a2a6ed76d17f3",
-      "payload_size": 274542
+      "size": 898034,
+      "sha256": "cc3cf3c78c6642663c93b913a978ddae96b364e6113b7227ed88411821f320a4",
+      "payload_size": 897918
     }
   ]
 }
